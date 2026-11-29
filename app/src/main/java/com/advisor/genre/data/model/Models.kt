@@ -6,7 +6,7 @@ enum class ApiProvider(val displayName: String, val defaultBaseUrl: String, val 
     GEMINI(
         displayName = "Gemini 原生 API",
         defaultBaseUrl = "https://generativelanguage.googleapis.com",
-        defaultModel = "gemini-2.5-flash"
+        defaultModel = "gemini-3.8-flash"
     ),
     OPENAI_COMPATIBLE(
         displayName = "OpenAI 兼容接口（中转站）",

@@ -86,8 +86,105 @@ class GenreAnalyzerClient {
         userPrompt: String,
         wavBytes: ByteArray?
     ): String {
+        val model = settings.modelName.trim()
+            .removePrefix("models/")
+            .ifBlank { ApiProvider.GEMINI.defaultModel }
+
+        // Prefer the modern Interactions API (/v1beta/interactions); if a custom relay
+        // does not support it yet, transparently fall back to :generateContent.
+        val interactionsAttempt = runCatching {
+            callGeminiInteractionsApi(settings, model, userPrompt, wavBytes)
+        }
+        if (interactionsAttempt.isSuccess) {
+            return interactionsAttempt.getOrThrow()
+        }
+        return callGeminiGenerateContentApi(settings, model, userPrompt, wavBytes)
+    }
+
+    private fun callGeminiInteractionsApi(
+        settings: AppSettings,
+        model: String,
+        userPrompt: String,
+        wavBytes: ByteArray?
+    ): String {
         val base = settings.baseUrl.trim().trimEnd('/')
-        val model = settings.modelName.trim().ifBlank { ApiProvider.GEMINI.defaultModel }
+        val url = "$base/v1beta/interactions"
+
+        val inputItems = buildJsonArray {
+            add(buildJsonObject {
+                put("type", "text")
+                put("text", "${GenrePromptBuilder.systemPrompt}\n\n$userPrompt")
+            })
+            if (wavBytes != null && wavBytes.isNotEmpty()) {
+                val b64 = Base64.encodeToString(wavBytes, Base64.NO_WRAP)
+                add(buildJsonObject {
+                    put("type", "audio")
+                    put("mime_type", "audio/wav")
+                    put("data", b64)
+                })
+            }
+        }
+
+        val bodyJson = buildJsonObject {
+            put("model", model)
+            put("store", false)
+            put("input", inputItems)
+        }
+
+        val req = Request.Builder()
+            .url(url)
+            .addHeader("x-goog-api-key", settings.apiKey.trim())
+            .post(bodyJson.toString().toRequestBody(jsonMediaType))
+            .build()
+
+        httpClient.newCall(req).execute().use { resp ->
+            val respBody = resp.body?.string().orEmpty()
+            if (!resp.isSuccessful) {
+                throw IllegalStateException("Gemini Interactions API 请求失败 (${resp.code}): ${respBody.take(300)}")
+            }
+            val root = json.parseToJsonElement(respBody).jsonObject
+
+            // Extract text from Interactions API response (supports outputs[], steps[].content[], or output_text)
+            val extracted = extractInteractionsText(root)
+            if (extracted.isNotBlank()) return extracted
+            throw IllegalStateException("Gemini Interactions API 未返回文本内容: ${respBody.take(200)}")
+        }
+    }
+
+    private fun extractInteractionsText(root: JsonObject): String {
+        val direct = root["output_text"]?.jsonPrimitive?.content
+        if (!direct.isNullOrBlank()) return direct
+
+        val outputs = root["outputs"]?.jsonArray
+        if (outputs != null) {
+            val texts = outputs.mapNotNull { elem ->
+                val obj = elem as? JsonObject ?: return@mapNotNull null
+                obj["text"]?.jsonPrimitive?.content
+            }
+            if (texts.isNotEmpty()) return texts.joinToString("\n")
+        }
+
+        val steps = root["steps"]?.jsonArray
+        if (steps != null) {
+            val texts = steps.flatMap { step ->
+                val content = (step as? JsonObject)?.get("content") as? JsonArray ?: return@flatMap emptyList()
+                content.mapNotNull { item ->
+                    (item as? JsonObject)?.get("text")?.jsonPrimitive?.content
+                }
+            }
+            if (texts.isNotEmpty()) return texts.joinToString("\n")
+        }
+
+        return ""
+    }
+
+    private fun callGeminiGenerateContentApi(
+        settings: AppSettings,
+        model: String,
+        userPrompt: String,
+        wavBytes: ByteArray?
+    ): String {
+        val base = settings.baseUrl.trim().trimEnd('/')
         val url = "$base/v1beta/models/$model:generateContent?key=${settings.apiKey.trim()}"
 
         val parts = buildJsonArray {

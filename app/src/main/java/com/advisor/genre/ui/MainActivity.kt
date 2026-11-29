@@ -563,7 +563,7 @@ private fun SettingsTab(container: AppContainer) {
         OutlinedTextField(
             value = modelName,
             onValueChange = { modelName = it },
-            label = { Text("模型名称（如 gemini-2.5-flash）") },
+            label = { Text("模型名称（如 gemini-3.8-flash）") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )

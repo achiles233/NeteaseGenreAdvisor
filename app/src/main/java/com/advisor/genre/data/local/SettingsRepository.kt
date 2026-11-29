@@ -36,11 +36,18 @@ class SettingsRepository(private val context: Context) {
             ApiProvider.valueOf(prefs[Keys.PROVIDER] ?: ApiProvider.GEMINI.name)
         }.getOrDefault(ApiProvider.GEMINI)
 
+        val savedModel = prefs[Keys.MODEL_NAME]
+        val resolvedModel = when {
+            savedModel.isNullOrBlank() -> provider.defaultModel
+            provider == ApiProvider.GEMINI && savedModel.removePrefix("models/") == "gemini-2.5-flash" -> ApiProvider.GEMINI.defaultModel
+            else -> savedModel
+        }
+
         AppSettings(
             provider = provider,
             apiKey = prefs[Keys.API_KEY] ?: "",
             baseUrl = prefs[Keys.BASE_URL] ?: provider.defaultBaseUrl,
-            modelName = prefs[Keys.MODEL_NAME] ?: provider.defaultModel,
+            modelName = resolvedModel,
             autoSubmitEnabled = prefs[Keys.AUTO_SUBMIT] ?: true,
             confidenceThreshold = prefs[Keys.CONFIDENCE_THRESHOLD] ?: 90,
             countdownSeconds = prefs[Keys.COUNTDOWN_SECONDS] ?: 3,

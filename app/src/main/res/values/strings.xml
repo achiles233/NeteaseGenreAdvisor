@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">云音乐曲风顾问助手</string>
+    <string name="accessibility_service_label">云音乐曲风顾问助手</string>
+    <string name="accessibility_service_description">用于读取网易云音乐顾问团审核页面的歌曲名与待审曲风，并在您授权后辅助点击判断按钮。</string>
+</resources>

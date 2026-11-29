@@ -52,9 +52,9 @@ class SettingsRepository(private val context: Context) {
             confidenceThreshold = prefs[Keys.CONFIDENCE_THRESHOLD] ?: 90,
             countdownSeconds = prefs[Keys.COUNTDOWN_SECONDS] ?: 3,
             recordDurationSeconds = prefs[Keys.RECORD_DURATION] ?: 10,
-            yesButtonKeywords = prefs[Keys.YES_KEYWORDS] ?: "正确,是,符合,准确",
-            noButtonKeywords = prefs[Keys.NO_KEYWORDS] ?: "错误,否,不符合,不准确",
-            unsureButtonKeywords = prefs[Keys.UNSURE_KEYWORDS] ?: "不确定,跳过,不知道"
+            yesButtonKeywords = prefs[Keys.YES_KEYWORDS] ?: "同意,正确,是,符合,准确",
+            noButtonKeywords = prefs[Keys.NO_KEYWORDS] ?: "否决,错误,否,不符合,不准确",
+            unsureButtonKeywords = prefs[Keys.UNSURE_KEYWORDS] ?: "跳过,不确定,不知道"
         )
     }
 
@@ -72,9 +72,9 @@ class SettingsRepository(private val context: Context) {
                 confidenceThreshold = prefs[Keys.CONFIDENCE_THRESHOLD] ?: 90,
                 countdownSeconds = prefs[Keys.COUNTDOWN_SECONDS] ?: 3,
                 recordDurationSeconds = prefs[Keys.RECORD_DURATION] ?: 10,
-                yesButtonKeywords = prefs[Keys.YES_KEYWORDS] ?: "正确,是,符合,准确",
-                noButtonKeywords = prefs[Keys.NO_KEYWORDS] ?: "错误,否,不符合,不准确",
-                unsureButtonKeywords = prefs[Keys.UNSURE_KEYWORDS] ?: "不确定,跳过,不知道"
+                yesButtonKeywords = prefs[Keys.YES_KEYWORDS] ?: "同意,正确,是,符合,准确",
+                noButtonKeywords = prefs[Keys.NO_KEYWORDS] ?: "否决,错误,否,不符合,不准确",
+                unsureButtonKeywords = prefs[Keys.UNSURE_KEYWORDS] ?: "跳过,不确定,不知道"
             )
             val updated = transform(current)
             prefs[Keys.PROVIDER] = updated.provider.name

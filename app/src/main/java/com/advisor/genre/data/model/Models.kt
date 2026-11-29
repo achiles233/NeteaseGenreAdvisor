@@ -36,9 +36,9 @@ data class AppSettings(
     val confidenceThreshold: Int = 90,
     val countdownSeconds: Int = 3,
     val recordDurationSeconds: Int = 10,
-    val yesButtonKeywords: String = "正确,是,符合,准确",
-    val noButtonKeywords: String = "错误,否,不符合,不准确",
-    val unsureButtonKeywords: String = "不确定,跳过,不知道"
+    val yesButtonKeywords: String = "同意,正确,是,符合,准确",
+    val noButtonKeywords: String = "否决,错误,否,不符合,不准确",
+    val unsureButtonKeywords: String = "跳过,不确定,不知道"
 )
 
 data class ParsedReviewPage(

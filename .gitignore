@@ -5,6 +5,7 @@
 .DS_Store
 /build
 /app/build
+/apk_output
 /captures
 .externalNativeBuild
 .cxx

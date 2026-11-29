@@ -262,11 +262,11 @@ class FloatingOverlayService : Service() {
             setPadding(0, dp(6), 0, 0)
         }
 
-        yesBtn = makeActionButton("点【正确】", "#2E7D32").apply {
+        yesBtn = makeActionButton("点【同意】", "#2E7D32").apply {
             layoutParams = LinearLayout.LayoutParams(0, dp(34), 1f).apply { rightMargin = dp(6) }
             setOnClickListener { app.container.orchestrator.manualSubmit(GenreVerdict.YES) }
         }
-        noBtn = makeActionButton("点【错误】", "#C62828").apply {
+        noBtn = makeActionButton("点【否决】", "#C62828").apply {
             layoutParams = LinearLayout.LayoutParams(0, dp(34), 1f)
             setOnClickListener { app.container.orchestrator.manualSubmit(GenreVerdict.NO) }
         }

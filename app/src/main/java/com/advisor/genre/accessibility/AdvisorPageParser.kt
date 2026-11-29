@@ -29,9 +29,14 @@ object AdvisorPageParser {
     private val isGenreQuestionRegex = Regex("(曲风|风格|流派|属于|是否为|是不是)")
     private val ignoreUiTexts = setOf(
         "返回", "关闭", "分享", "更多", "播放", "暂停", "顾问团", "音乐顾问团",
-        "曲风审核", "规则", "任务", "我的", "首页", "提交", "下一首", "上一首",
+        "曲风审核", "歌曲曲风审核", "个人中心", "云小编个人中心", "当前歌曲曲风",
+        "暂无歌词", "规则", "任务", "我的", "首页", "提交", "下一首", "上一首",
         "听歌识曲", "纠错", "反馈", "帮助", "确定", "取消"
     )
+
+    private val builtInYesKeywords = listOf("同意", "正确")
+    private val builtInNoKeywords = listOf("否决", "错误")
+    private val builtInUnsureKeywords = listOf("跳过", "不确定")
 
     private data class FlatNode(
         val text: String,
@@ -51,9 +56,9 @@ object AdvisorPageParser {
         collectNodes(root, nodes, depth = 0, maxDepth = 40)
         if (nodes.isEmpty()) return null
 
-        val yesKeys = parseKeywords(settings.yesButtonKeywords)
-        val noKeys = parseKeywords(settings.noButtonKeywords)
-        val unsureKeys = parseKeywords(settings.unsureButtonKeywords)
+        val yesKeys = (builtInYesKeywords + parseKeywords(settings.yesButtonKeywords)).distinct()
+        val noKeys = (builtInNoKeywords + parseKeywords(settings.noButtonKeywords)).distinct()
+        val unsureKeys = (builtInUnsureKeywords + parseKeywords(settings.unsureButtonKeywords)).distinct()
 
         val yesNode = findActionButton(nodes, yesKeys)
         val noNode = findActionButton(nodes, noKeys)
@@ -67,11 +72,12 @@ object AdvisorPageParser {
             .filter { it.isNotBlank() && it.length <= 80 }
             .distinct()
 
-        val targetGenre = extractTargetGenre(nodes, yesKeys + noKeys + unsureKeys) ?: return null
+        val allButtonKeys = yesKeys + noKeys + unsureKeys
+        val targetGenre = extractTargetGenre(nodes, allButtonKeys) ?: return null
         val (songTitle, artist) = extractSongAndArtist(
             nodes = nodes,
             targetGenre = targetGenre,
-            buttonTexts = (yesKeys + noKeys + unsureKeys).toSet()
+            buttonTexts = allButtonKeys.toSet()
         )
 
         if (songTitle.isBlank()) return null
@@ -88,6 +94,27 @@ object AdvisorPageParser {
     }
 
     private fun extractTargetGenre(nodes: List<FlatNode>, buttonKeywords: List<String>): String? {
+        // 0. Exact NetEase "歌曲曲风审核" WebView layout:
+        //    [TextView] text="当前歌曲曲风" followed immediately by [TextView] text="<genre>"
+        for (i in nodes.indices) {
+            val t = nodes[i].effectiveText
+            if (t == "当前歌曲曲风" || t == "待审曲风" || t == "歌曲曲风") {
+                val anchorBottom = nodes[i].bounds.bottom
+                // Look at the next few nodes for the genre value directly below this label
+                for (j in (i + 1) until minOf(i + 4, nodes.size)) {
+                    val candidate = nodes[j]
+                    val ct = candidate.effectiveText
+                    if (ct.isBlank() || ct.length > 24) continue
+                    if (ignoreUiTexts.contains(ct)) continue
+                    if (buttonKeywords.any { it.equals(ct, ignoreCase = true) }) break
+                    if (ct.matches(Regex("^\\d{1,2}:\\d{2}$"))) continue
+                    if (candidate.bounds.top >= anchorBottom - 20 && candidate.bounds.top <= anchorBottom + 300) {
+                        return ct
+                    }
+                }
+            }
+        }
+
         // 1. Look for quoted genre inside a question prompt e.g. 这首歌的曲风是「流行」吗？
         for (n in nodes) {
             val t = n.effectiveText
@@ -150,7 +177,9 @@ object AdvisorPageParser {
                 !isGenreQuestionRegex.containsMatchIn(t) &&
                 !t.matches(Regex("^\\d{1,2}:\\d{2}$")) && // timestamps like 01:23
                 !t.matches(Regex("^\\d+/\\d+$")) && // progress like 3/20
+                !t.contains("今日审核") &&
                 !t.contains("今日已审核") &&
+                !t.contains("完成可得") &&
                 !t.contains("准确率") &&
                 !t.contains("剩余")
         }
